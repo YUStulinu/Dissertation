@@ -3,21 +3,20 @@ Module 1 + 2 together: museum objects appear in the hands people hold out to the
 
 Each held-out hand (common/hands.py) belongs to a person - hands of different people never
 share an object - and each person's hands get:
-  one hand                      a small object (up to 25 cm, or one the catalog gives to one hand)
-  both hands, closer than 50 cm one larger object held with both hands, first the one whose real
-                                width best fits the gap
-  both hands, farther than 70 cm one small object in each hand
+  one hand    a small object (up to 25 cm, or one the catalog gives to one hand); it turns slowly, shown
+              from all around
+  both hands  ONE large object held with both hands, however far apart they are (never one in each):
+              first the one whose real width best fits the gap; it shows its front only (it does not
+              turn) and grows as the hands move apart, 0.6 to 2.5 times its real size (FIT_RANGE)
 With one hand up, the N and H keys change the object and switch harmonization. With both hands
-up they are busy, so - with one large or two small objects - the objects change by themselves
-every 4 s, each shown harmonized for its first 2 s and raw for the next 2 s, on a clock that
-starts when the second hand comes up and keeps running through brief losses of a hand and
-changes between one large and two small objects, so the difference can always be seen.
+up they are busy, so the object changes by itself every 4 s, shown harmonized for its first 2 s
+and raw for the next 2 s, on a clock that starts when the second hand comes up and keeps running
+through brief losses of a hand, so the difference can always be seen.
 The objects come in shuffled rounds, one per size: every object once before any comes again,
 never the same one in two hands at once, and none straight back from the other hand at the
 next change.
-Between 50 and 70 cm nothing changes (hysteresis), a change must hold for 0.35 s and comes at
-least 1.5 s after the previous one, and a hand lost for a few frames keeps its place for 0.8 s -
-so the objects never flicker between one large and two small ones. Likewise a hand stays with its
+A hand lost for a few frames keeps its place for 0.8 s, so the object does not flicker between
+the large one and a small one. Likewise a hand stays with its
 person while the pose model misses the body for a moment, and if the person gets a new id or the
 arms are swapped, the objects (and the rhythm) follow the hands. Two hands with no body in view
 are told apart by position when the hand model gives both the same side.
@@ -52,8 +51,8 @@ a sword, lying, ~3600 px long).
 The Muzeul Olteniei objects (collection_selection/live_views.py, data/objects/oltenia.json) were
 photographed all around on a turntable: each turns slowly in the hand, back and forth through
 up to 12 views of one turn (VIEW_S per view), read from disk in a thread when the object comes up.
-The Met objects photographed from several sides (met_views.py) turn through those photos the same way, those
-photographed once through a 3D reconstruction of them (reconstruct_3d.py).
+The Met objects held in one hand turn the same way, through views made from their museum photographs on a
+3D reconstruction of their shape (reconstruct_3d.py). Objects held in two hands do not turn.
   occlusion      the hands stay in front of an object held at its belly or handles
   shadow         a soft contact shadow on the palm under an object standing on it
 """
@@ -81,8 +80,6 @@ CATALOG_DIR = DATA_DIR / "objects"
 CATALOG_PATH = CATALOG_DIR / "catalog.json"
 ONE_HAND_MAX_M = 0.25              # one hand holds the objects up to 25 cm tall, two hands the larger ones
                                    # (unless the catalog says which: a dagger, a sword lying lengthwise)
-PAIR_M, SPLIT_M = 0.5, 0.7         # a person's two hands share one object below PAIR_M apart, get one each above SPLIT_M
-CONFIRM_S, DWELL_S = 0.35, 1.5     # a pair/split change must hold CONFIRM_S, at least DWELL_S after the last one
 GRACE_S = 0.8                      # a hand lost for less than this keeps its place
 BUSY_GRACE_S = 1.0                 # both hands count as up through gaps shorter than this
 KEEP_S = 1.0                       # an object whose hands vanished is kept (hidden) this long, to resume
@@ -90,7 +87,8 @@ APPEAR_S = 0.25                    # a new object waits this long (the second ha
 SWITCH = 12                        # frames before an object is swapped for a better fit
 CYCLE_S = 4.0                      # both hands up: seconds between objects (0 = keep them)
 ALTERNATE_S = 2.0                  # both hands up: harmonized, then raw, this long each (0 = always harmonized)
-FIT_RANGE = (0.7, 1.3)             # how much two hands may resize an object to touch it
+FIT_RANGE = (0.6, 2.5)             # two hands resize their object to the distance between them: it grows as they
+                                   # move apart, from 0.6 to 2.5 times its real size
 HARMONY_PERIOD_S = 0.5             # live: seconds between two harmonization updates
 HARMONY_EVERY = 6                  # video files and stills: frames between two updates (reproducible)
 MAX_BLUR = 0.0                     # px per 480 image rows: the most the camera match may blur an object in the
@@ -106,8 +104,7 @@ REST = 1 - WEIGHT
 THREAD_VARS = ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS")  # math libraries' thread pools
 ENSEMBLE = ("harmonizer", "pctnet", "pctnet_cnn")
 COLLECTION_PATH = CATALOG_DIR / "oltenia.json"  # the Muzeul Olteniei objects (collection_selection/live_views.py)
-MET_VIEWS_PATH = CATALOG_DIR / "met_views.json"  # the Met objects' other sides (met_views.py)
-AI_VIEWS_PATH = CATALOG_DIR / "ai_views.json"  # the Met objects photographed once, reconstructed in 3D (reconstruct_3d.py)
+TURN_VIEWS_PATH = CATALOG_DIR / "turn_views.json"  # the one-hand Met objects' turns (reconstruct_3d.py)
 VIEW_S = 0.25                      # an object photographed all around: seconds per view as it turns
 VIEW_BYTES = 600 << 20             # views kept in memory (the latest read; ~20-40 objects' worth)
 
@@ -184,9 +181,7 @@ def load_catalog(collection: bool = True) -> list[Artefact]:
     first. One given by its width ("width_m": a sword lying lengthwise) gets the height that width makes
     in its cut-out."""
     arts = []
-    other_sides = {}
-    for path in (MET_VIEWS_PATH, AI_VIEWS_PATH) if collection else ():
-        other_sides |= json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    other_sides = json.loads(TURN_VIEWS_PATH.read_text(encoding="utf-8")) if collection and TURN_VIEWS_PATH.exists() else {}
     for e in catalog_entries() + (collection_entries() if collection else []):
         path = sprite_path(e)
         if path.exists():
@@ -555,17 +550,10 @@ class HandheldScene:
 
     @staticmethod
     def _decide(holder: Holder, gap_m: float, now: float, instant: bool) -> None:
-        """One object for both hands or one each, with hysteresis and minimum durations."""
-        if holder.paired is None or instant:
-            holder.paired, holder.changed, holder.want_since = gap_m < (PAIR_M + SPLIT_M) / 2, now, None
-            return
-        want = gap_m < (SPLIT_M if holder.paired else PAIR_M)
-        if want == holder.paired:
-            holder.want_since = None
-            return
-        holder.want_since = now if holder.want_since is None else holder.want_since
-        if now - holder.want_since >= CONFIRM_S and now - holder.changed >= DWELL_S:
-            holder.paired, holder.changed, holder.want_since = want, now, None
+        """A person's two hands always share ONE object, however far apart they are: it grows with
+        the distance between them (layers) instead of becoming two small ones."""
+        if not holder.paired:
+            holder.paired, holder.changed, holder.want_since = True, now, None
 
     def _observe(self, tr: Track, group: list[Hand], ppm: float, now: float, busy: bool, clock: float) -> None:
         centre = np.mean([h.centre for h in group], axis=0)
@@ -618,7 +606,11 @@ class HandheldScene:
                 mode, row, width = "sides", art.belly, art.belly_width_m
             else:
                 mode, row, width = "palm", 1.0, 0.0
-            fit = float(np.clip(tr.gap_m / width, *FIT_RANGE)) if several and width else 1.0
+            if several:  # two hands: the object as large as the distance between them asks, within FIT_RANGE
+                natural = width or (0.6 * art.size_m if art.lengthwise else art.belly_width_m)  # where hands hold it
+                fit = float(np.clip(tr.gap_m / natural, *FIT_RANGE)) if natural else 1.0
+            else:
+                fit = 1.0
             key, texture = self._view(tr)
             if art.lengthwise and art.views:  # lying, turning: its length stays, its thickness is the view's
                 w = max(8, round(art.size_m * tr.px_per_m * fit * scale))
@@ -635,7 +627,7 @@ class HandheldScene:
         back and forth through its views, VIEW_S each, counted from when it came into the hand (its
         first view while the others are still being read)."""
         art = tr.artefact
-        if len(art.views) < 2 or not np.isfinite(tr.changed):
+        if len(art.views) < 2 or len(tr.hands) > 1 or not np.isfinite(tr.changed):  # two hands: its front only
             return art.name, art.texture
         n = len(art.views)
         step = int(max(0.0, self.now - tr.changed) / VIEW_S) % (2 * n - 2)

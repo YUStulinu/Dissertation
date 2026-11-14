@@ -16,3 +16,6 @@ python_research/models/mobileclip_blt.ts
 # Recordings of the live demo (python_research/demo.mp4: 250 MB, over GitHub's 100 MB limit per file;
 # its frames are in images_python_app/demo/)
 *.mp4
+
+# Depth and opacity maps of the turning objects (575 MB; reconstruct_3d.py --force makes them again)
+python_research/data/objects/ai_renders/*/turn.npz

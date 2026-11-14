@@ -50,9 +50,7 @@ collection and the halls and the town square from Wikimedia Commons. The author'
 
 Images were downscaled to at most 1600 px - the large objects (the two large amphorae, the shields, the breastplate, the shaffrons, the armor) and the long weapons held in one hand, which the live demo draws up to ~1800-2300 px tall when they are held close to the camera, to at most 2400 px; the three swords, which lie across both palms up to ~3500 px wide, keep the original 4000 px. No other edits: the swords and the dagger are turned in their cut-outs, not in the photos.
 
-`open_access/views/<object>_<k>.jpg` are further photographs of 18 of these Met objects, taken from other angles: photo k of the same object's Open Access record (CC0), at most as large as the object's main photo. The live demo turns the objects through them (`python_research/met_views.py`).
-
-Ten Met objects photographed only once turn in the live demo through a 3D reconstruction made by TripoSR from their main photo (`python_research/reconstruct_3d.py`): those views are generated, not photographs - the object's back is the model's guess.
+`open_access/views/<object>_<k>.jpg` are the Met's photographs of the other side of five of these objects (the hippopotamus, the geometric and the Etruscan amphora, the pistol, the gauntlet): photo k of the same object's Open Access record (CC0), at most as large as the object's main photo. In the live demo the objects held in one hand turn; the views of a turn are made by `python_research/reconstruct_3d.py` from these photographs - a 3D reconstruction (TripoSR) gives only the object's shape, every pixel's colour is read from the front photograph or from the photograph of the other side (where the Met has none: from the front one, mirrored). Those views are computed, not photographs.
 
 ## Muzeul Olteniei Craiova (museum_oltenia/)
 
