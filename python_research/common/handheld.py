@@ -3,20 +3,23 @@ Module 1 + 2 together: museum objects appear in the hands people hold out to the
 
 Each held-out hand (common/hands.py) belongs to a person - hands of different people never
 share an object - and each person's hands get:
-  one hand    a small object (up to 25 cm, or one the catalog gives to one hand); it turns slowly, shown
-              from all around
-  both hands  ONE large object held with both hands, however far apart they are (never one in each):
-              first the one whose real width best fits the gap; it shows its front only (it does not
-              turn) and grows as the hands move apart, 0.6 to 2.5 times its real size (FIT_RANGE)
+  one hand                      a small object (up to 25 cm, or one the catalog gives to one hand);
+                                it turns slowly, shown from all around
+  both hands, closer than 50 cm one large object held with both hands, first the one whose real
+                                width best fits the gap; it shows its front only (it does not turn)
+                                and grows as the hands move apart, 0.6 to 2.5 times its real size
+  both hands, farther than 70 cm one small object in each hand, turning like one in a single hand
 With one hand up, the N and H keys change the object and switch harmonization. With both hands
-up they are busy, so the object changes by itself every 4 s, shown harmonized for its first 2 s
-and raw for the next 2 s, on a clock that starts when the second hand comes up and keeps running
-through brief losses of a hand, so the difference can always be seen.
+up they are busy, so - with one large or two small objects - the objects change by themselves
+every 4 s, each shown harmonized for its first 2 s and raw for the next 2 s, on a clock that
+starts when the second hand comes up and keeps running through brief losses of a hand and
+changes between one large and two small objects, so the difference can always be seen.
 The objects come in shuffled rounds, one per size: every object once before any comes again,
 never the same one in two hands at once, and none straight back from the other hand at the
 next change.
-A hand lost for a few frames keeps its place for 0.8 s, so the object does not flicker between
-the large one and a small one. Likewise a hand stays with its
+Between 50 and 70 cm nothing changes (hysteresis), a change must hold for 0.35 s and comes at
+least 1.5 s after the previous one, and a hand lost for a few frames keeps its place for 0.8 s -
+so the objects never flicker between one large and two small ones. Likewise a hand stays with its
 person while the pose model misses the body for a moment, and if the person gets a new id or the
 arms are swapped, the objects (and the rhythm) follow the hands. Two hands with no body in view
 are told apart by position when the hand model gives both the same side.
@@ -87,6 +90,8 @@ APPEAR_S = 0.25                    # a new object waits this long (the second ha
 SWITCH = 12                        # frames before an object is swapped for a better fit
 CYCLE_S = 4.0                      # both hands up: seconds between objects (0 = keep them)
 ALTERNATE_S = 2.0                  # both hands up: harmonized, then raw, this long each (0 = always harmonized)
+PAIR_M, SPLIT_M = 0.5, 0.7         # a person's two hands share one object below PAIR_M apart, get one each above SPLIT_M
+CONFIRM_S, DWELL_S = 0.35, 1.5     # a pair/split change must hold CONFIRM_S, at least DWELL_S after the last one
 FIT_RANGE = (0.6, 2.5)             # two hands resize their object to the distance between them: it grows as they
                                    # move apart, from 0.6 to 2.5 times its real size
 HARMONY_PERIOD_S = 0.5             # live: seconds between two harmonization updates
@@ -550,10 +555,17 @@ class HandheldScene:
 
     @staticmethod
     def _decide(holder: Holder, gap_m: float, now: float, instant: bool) -> None:
-        """A person's two hands always share ONE object, however far apart they are: it grows with
-        the distance between them (layers) instead of becoming two small ones."""
-        if not holder.paired:
-            holder.paired, holder.changed, holder.want_since = True, now, None
+        """One object for both hands or one each, with hysteresis and minimum durations."""
+        if holder.paired is None or instant:
+            holder.paired, holder.changed, holder.want_since = gap_m < (PAIR_M + SPLIT_M) / 2, now, None
+            return
+        want = gap_m < (SPLIT_M if holder.paired else PAIR_M)
+        if want == holder.paired:
+            holder.want_since = None
+            return
+        holder.want_since = now if holder.want_since is None else holder.want_since
+        if now - holder.want_since >= CONFIRM_S and now - holder.changed >= DWELL_S:
+            holder.paired, holder.changed, holder.want_since = want, now, None
 
     def _observe(self, tr: Track, group: list[Hand], ppm: float, now: float, busy: bool, clock: float) -> None:
         centre = np.mean([h.centre for h in group], axis=0)

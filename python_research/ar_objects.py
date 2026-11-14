@@ -2,9 +2,10 @@
 Module 1 + 2 together: museum objects appear in the hands held out to the camera (live).
 
 Hold one hand out, palm open: a small object stands on it and turns slowly (N and H change it).
-Hold out both hands: ONE large object appears between them, its front only - held at its belly
-by open hands, or by its handles when the fingers are bent as in a grip - and it grows as the
-hands move apart. With both hands up they are busy, so the object changes by itself every 4 s
+Hold out both hands close together: one large object appears between them, its front only - held
+at its belly by open hands, or by its handles when the fingers are bent as in a grip - and it grows
+as the hands move apart; hold them far apart: a small turning object in each. With both hands up
+they are busy, so the objects change by themselves every 4 s
 (--cycle), each shown harmonized for 2 s and then raw for 2 s (--alternate). Every person
 gets their own objects; hands of different people never share one. Objects are drawn at their
 real size, harmonized with the webcam image and given its sharpness and noise
