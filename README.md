@@ -401,3 +401,7 @@ The objects are drawn on the very frame in which the hands were found, so they d
 - The photos in `photos_module2/open_access/`: The Met Open Access (CC0) and Wikimedia Commons (CC BY / CC BY-SA / public domain); `photos_module2/CREDITS.md` lists the author and licence of every image.
 - `python_research/third_party/`: Harmonizer (Ke et al., ECCV 2022; CC BY-NC-SA 4.0, non-commercial) and PCT-Net (Guerreiro et al., CVPR 2023; MPL-2.0), with their original licence notices.
 - The pretrained models and their licences are listed in [Pretrained models used](#pretrained-models-used).
+
+---
+
+[Commit history](https://github.com/YUStulinu/Dissertation/commits/main/) · [Contributors](https://github.com/YUStulinu/Dissertation/graphs/contributors)
