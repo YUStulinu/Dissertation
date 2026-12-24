@@ -6,7 +6,7 @@ A master's dissertation project with two modules joined by one theme: a system t
 - **Module 2 – Scene generation:** automatic cut-out of an object from a photo and its realistic placement in another background, with colour harmonization and a shadow. The use case demonstrated: museum objects placed in other halls.
 - **Modules 1 + 2 together:** in front of the camera, whoever holds out their hands gets a museum object in them, at its real size and harmonized with the camera image, in real time.
 
-The detailed results of both modules (figures, tables and frames from the recording of the live demo) are in `results.html`, also online: **[yustulinu.github.io/Disertation/results.html](https://yustulinu.github.io/Disertation/results.html)**.
+The detailed results of both modules (figures, tables and frames from the recording of the live demo) are in `results.html`, also online: **[yustulinu.github.io/Dissertation/results.html](https://yustulinu.github.io/Dissertation/results.html)**.
 
 ## Project structure
 
